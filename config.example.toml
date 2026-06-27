@@ -1,0 +1,33 @@
+# Copy this file to `config.toml` and fill in your values.
+# `config.toml` is gitignored because it holds your DeepSeek API key.
+#
+# The key can also be provided via the DEEPSEEK_API_KEY environment variable,
+# which takes precedence over the value below.
+
+[deepseek]
+# The "brain": turns transcript text into summaries / decisions / action items.
+# Audio never goes here — only text.
+api_key = "REPLACE_ME"                       # or set env DEEPSEEK_API_KEY
+base_url = "https://api.deepseek.com"
+model = "deepseek-chat"                       # live running summary (cheap, fast)
+final_model = "deepseek-chat"                 # optional stronger model for the final notes pass
+
+[asr]
+# The "ears": local sherpa-onnx Paraformer. Runs on-device, ¥0/min, audio stays local.
+# Populate these dirs with `python scripts/download_models.py`.
+model_dir = "models"
+asr_model_dir = "models/sherpa-onnx-streaming-paraformer-bilingual-zh-en"
+punct_model_dir = "models/sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12"
+
+[summarizer]
+interval_seconds = 40                         # update the running summary at most this often
+min_segments = 6                              # ...and only after this many new finalized segments
+
+[capture]
+language = "auto"                             # auto | zh | en
+blackhole_device_match = "BlackHole"          # substring used to find the loopback input device
+
+[output]
+save_dir = "~/meeting-notes"                  # where final transcript + notes markdown is written
+panel_host = "127.0.0.1"                      # live panel binds localhost only
+panel_port = 8765

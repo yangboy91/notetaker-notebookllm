@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Downloaded ASR models (large, fetched via scripts/download_models.py)
+models/
+
+# Local config — contains the DeepSeek API key
+config.toml
+
+# Saved meeting notes
+meeting-notes/
+
+# macOS
+.DS_Store
