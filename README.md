@@ -21,17 +21,33 @@ platform's API — no bot joins the call.
 
 ## Status
 
-Under construction. **U1 (this commit): project scaffold + model download.** The menu-bar app
-launches with an idle status and placeholder menu items; capture / ASR / panel / summary land in
-later units (see the plan in `docs/plans/`).
+Under construction. The **thin end-to-end loop** works: menu-bar **Start** → background dual-track
+capture → on-device transcription (prints to the console) → **Stop** → one DeepSeek summary → a
+saved markdown notes file. Live web panel, live running summary, punctuation, and quality tuning
+are the next phase (see `docs/plans/`).
 
 ## Requirements
 
 - macOS (Apple Silicon recommended)
 - Python 3.11+
 - [BlackHole 2ch](https://existential.audio/blackhole/) virtual audio driver — used to capture
-  meeting audio. *(Setup walkthrough lands with U2; not needed to run the U1 scaffold.)*
+  meeting audio (see **Audio setup** below)
 - A DeepSeek API key
+
+## Audio setup (one-time)
+
+The app captures the meeting through a virtual loopback so it works with any meeting app. Set it
+up once:
+
+1. Install BlackHole 2ch: `brew install blackhole-2ch` (then log out/in, or reboot).
+2. Open **Audio MIDI Setup** → **+** → **Create Multi-Output Device**.
+3. In the Multi-Output Device, check **both** your speakers/headphones **and** **BlackHole 2ch**.
+   (This lets you still *hear* the meeting while it is routed to BlackHole.)
+4. Set that Multi-Output Device as your Mac's **system output** (Sound settings, or the menu bar).
+5. Leave your microphone as the normal input.
+
+The app reads your mic as **you** and BlackHole as **others**. If BlackHole isn't found, Start
+shows an error pointing back here.
 
 ## Setup
 
