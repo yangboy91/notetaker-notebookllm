@@ -12,13 +12,13 @@ import rumps
 from .config import ConfigError, load_config
 from .session import Session
 
-IDLE_TITLE = "📝"
-RECORDING_TITLE = "🔴 rec"
+IDLE_TITLE = "〰️"
+RECORDING_TITLE = "🔴"
 
 
 class NoteTakerApp(rumps.App):
     def __init__(self) -> None:
-        super().__init__(IDLE_TITLE, quit_button=None)
+        super().__init__("AI Notetaker", title=IDLE_TITLE, quit_button=None)
         self.menu = ["Start meeting", "Stop meeting", None, "Quit"]
         self._session: Session | None = None
 
