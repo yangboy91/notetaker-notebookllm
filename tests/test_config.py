@@ -39,6 +39,22 @@ def test_loads_valid_config(tmp_path: Path) -> None:
     assert cfg.deepseek_final_model == "deepseek-chat"
 
 
+def test_asr_int8_and_punctuation_default_on(tmp_path: Path) -> None:
+    cfg = load_config(_write(tmp_path, VALID_TOML), env={})
+    assert cfg.asr_use_int8 is True
+    assert cfg.punctuation is True
+
+
+def test_asr_int8_and_punctuation_can_be_disabled(tmp_path: Path) -> None:
+    body = (
+        '[deepseek]\napi_key = "sk-real"\n'
+        "[asr]\nuse_int8 = false\npunctuation = false\n"
+    )
+    cfg = load_config(_write(tmp_path, body), env={})
+    assert cfg.asr_use_int8 is False
+    assert cfg.punctuation is False
+
+
 def test_env_var_overrides_file_key(tmp_path: Path) -> None:
     cfg = load_config(
         _write(tmp_path, VALID_TOML),

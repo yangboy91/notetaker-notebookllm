@@ -18,6 +18,8 @@ final_model = "deepseek-chat"                 # optional stronger model for the 
 model_dir = "models"
 asr_model_dir = "models/sherpa-onnx-streaming-paraformer-bilingual-zh-en"
 punct_model_dir = "models/sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12"
+use_int8 = true                               # int8 ASR models: ~4x smaller, much less memory
+punctuation = true                            # add punctuation to the transcript (ct-transformer)
 
 [summarizer]
 interval_seconds = 40                         # update the running summary at most this often

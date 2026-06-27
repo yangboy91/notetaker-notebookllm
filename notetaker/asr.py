@@ -35,6 +35,21 @@ def _find_one(model_dir: Path, *candidates: str) -> Path:
     )
 
 
+def resolve_model_files(model_dir: Path, use_int8: bool) -> tuple[Path, Path, Path]:
+    """Pick (tokens, encoder, decoder) paths, preferring int8 when requested.
+
+    int8 falls back to the fp32 file if the quantized variant is missing.
+    """
+    tokens = _find_one(model_dir, "tokens.txt")
+    if use_int8:
+        encoder = _find_one(model_dir, "encoder.int8.onnx", "encoder.onnx")
+        decoder = _find_one(model_dir, "decoder.int8.onnx", "decoder.onnx")
+    else:
+        encoder = _find_one(model_dir, "encoder.onnx")
+        decoder = _find_one(model_dir, "decoder.onnx")
+    return tokens, encoder, decoder
+
+
 class StreamingASR:
     """Feeds tagged audio frames and yields finalized segments per track."""
 
@@ -47,9 +62,7 @@ class StreamingASR:
                 f"ASR model directory {model_dir} does not exist. "
                 "Run `python scripts/download_models.py` first."
             )
-        tokens = _find_one(model_dir, "tokens.txt")
-        encoder = _find_one(model_dir, "encoder.onnx", "encoder*.onnx")
-        decoder = _find_one(model_dir, "decoder.onnx", "decoder*.onnx")
+        tokens, encoder, decoder = resolve_model_files(model_dir, config.asr_use_int8)
 
         self._recognizer = sherpa_onnx.OnlineRecognizer.from_paraformer(
             tokens=str(tokens),
@@ -60,6 +73,9 @@ class StreamingASR:
             feature_dim=80,
             enable_endpoint_detection=True,
         )
+        from .punctuation import build_punctuator
+
+        self._punctuator = build_punctuator(config)
         self._streams: dict[str, Any] = {}
         # Per-track bookkeeping for segment timestamps.
         self._total_samples: dict[str, int] = {}
@@ -88,4 +104,6 @@ class StreamingASR:
             self._recognizer.reset(stream)
             self._segment_start[track] = end_ts
             if text.strip():
+                if self._punctuator is not None:
+                    text = self._punctuator.add(text)
                 yield Segment(track=track, text=text, start_ts=start_ts, end_ts=end_ts)

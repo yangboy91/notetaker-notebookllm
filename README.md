@@ -23,7 +23,8 @@ platform's API — no bot joins the call.
 
 Under construction. The **thin end-to-end loop** works: menu-bar **Start** → background dual-track
 capture → on-device transcription (prints to the console) → **Stop** → one DeepSeek summary → a
-saved markdown notes file. Live web panel, live running summary, punctuation, and quality tuning
+saved markdown notes file. Transcription uses the **int8** model (lower memory) with
+**punctuation** restored. Live web panel, live running summary, and further latency/accuracy tuning
 are the next phase (see `docs/plans/`).
 
 ## Requirements
