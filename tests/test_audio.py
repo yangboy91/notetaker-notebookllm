@@ -5,7 +5,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from notetaker.audio import AudioCapture, AudioDeviceError, resolve_loopback_device
+from notetaker.audio import (
+    AudioCapture,
+    AudioDeviceError,
+    resample_to_target,
+    resolve_loopback_device,
+)
 
 DEVICES = [
     {"name": "MacBook Pro Microphone", "max_input_channels": 1},
@@ -40,8 +45,8 @@ def test_output_only_device_is_not_selected() -> None:
 def test_enqueue_tags_track_and_downmixes_to_mono() -> None:
     cap = AudioCapture()
     block = np.ones((1600, 1), dtype=np.float32)
-    cap._enqueue("you", block)
-    cap._enqueue("others", block)
+    cap._enqueue("you", block, 16000)
+    cap._enqueue("others", block, 16000)
 
     track1, samples1 = cap._queue.get_nowait()
     track2, samples2 = cap._queue.get_nowait()
@@ -54,8 +59,31 @@ def test_enqueue_copies_so_buffer_reuse_is_safe() -> None:
     # sounddevice reuses the indata buffer between callbacks; we must copy.
     cap = AudioCapture()
     block = np.ones((4, 1), dtype=np.float32)
-    cap._enqueue("you", block)
+    cap._enqueue("you", block, 16000)
     block[:] = 0.0  # simulate buffer reuse after the callback returns
 
     _track, samples = cap._queue.get_nowait()
     assert np.all(samples == 1.0)
+
+
+def test_resample_48k_to_16k_reduces_length_by_three() -> None:
+    block = np.ones(4800, dtype=np.float32)  # 100 ms at 48 kHz
+    out = resample_to_target(block, 48000)
+    assert out.shape == (1600,)  # 100 ms at 16 kHz
+    assert out.dtype == np.float32
+
+
+def test_resample_passthrough_at_target_rate_is_a_copy() -> None:
+    block = np.ones(1600, dtype=np.float32)
+    out = resample_to_target(block, 16000)
+    assert out.shape == (1600,)
+    block[:] = 0.0
+    assert np.all(out == 1.0)  # passthrough must not alias the input buffer
+
+
+def test_enqueue_resamples_48k_block() -> None:
+    cap = AudioCapture()
+    block = np.ones((4800, 1), dtype=np.float32)
+    cap._enqueue("others", block, 48000)
+    _track, samples = cap._queue.get_nowait()
+    assert samples.shape == (1600,)
