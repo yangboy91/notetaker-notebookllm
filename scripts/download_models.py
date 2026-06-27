@@ -20,6 +20,13 @@ from typing import Callable
 
 _RELEASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 
+try:
+    import httpx as _httpx
+
+    _DOWNLOAD_ERRORS: tuple = (_httpx.HTTPError, urllib.error.URLError, OSError)
+except ImportError:  # httpx is a declared dependency; fall back just in case
+    _DOWNLOAD_ERRORS = (urllib.error.URLError, OSError)
+
 
 @dataclass(frozen=True)
 class ModelSpec:
@@ -52,7 +59,16 @@ def model_present(model_dir: Path, spec: ModelSpec) -> bool:
 
 
 def _default_downloader(url: str, dest_file: Path) -> None:
-    urllib.request.urlretrieve(url, dest_file)  # noqa: S310 - trusted GitHub release URL
+    # httpx (bundled certifi CA store) avoids the python.org "CERTIFICATE_VERIFY_FAILED"
+    # issue that urllib hits on macOS, and follows GitHub's release redirects.
+    import httpx
+
+    timeout = httpx.Timeout(30.0, read=600.0)
+    with httpx.stream("GET", url, follow_redirects=True, timeout=timeout) as resp:
+        resp.raise_for_status()
+        with open(dest_file, "wb") as fh:
+            for chunk in resp.iter_bytes(chunk_size=1 << 16):
+                fh.write(chunk)
 
 
 def _default_extractor(archive: Path, dest_dir: Path) -> None:
@@ -78,9 +94,10 @@ def ensure_model(
     log(f"↓ downloading {spec.name} …")
     try:
         downloader(spec.url, archive)
-    except urllib.error.URLError as exc:
+    except _DOWNLOAD_ERRORS as exc:
+        reason = getattr(exc, "reason", exc)
         raise SystemExit(
-            f"✗ failed to download {spec.name}: {exc.reason}. "
+            f"✗ failed to download {spec.name}: {reason}. "
             "Check your network connection and try again."
         )
 
