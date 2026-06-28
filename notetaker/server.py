@@ -15,6 +15,13 @@ import threading
 from pathlib import Path
 from typing import Any
 
+# Imported at module level (not lazily) so FastAPI's get_type_hints can resolve
+# the `WebSocket` annotation despite `from __future__ import annotations` — a
+# local import leaves it out of module globals and FastAPI then mis-reads the
+# `ws` param as a required query field (1008 close → handshake 403).
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+
 from .transcript import Segment
 
 _WEB_DIR = Path(__file__).parent / "web"
@@ -94,10 +101,7 @@ class PanelServer:
         for ws in dead:
             self._clients.discard(ws)
 
-    def _build_app(self):
-        from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-        from fastapi.responses import FileResponse
-
+    def _build_app(self) -> "FastAPI":
         app = FastAPI()
 
         @app.on_event("startup")

@@ -82,3 +82,40 @@ def test_panel_can_attach_to_session_without_starting() -> None:
     cfg = Config(deepseek_api_key="sk-test")
     sess = Session(cfg, panel=PanelServer())
     assert sess._panel is not None
+
+
+def test_live_websocket_handshake_and_broadcast() -> None:
+    """Real server: WS handshake must succeed and a pushed segment must arrive.
+
+    Regression guard for the `from __future__ import annotations` + locally
+    imported WebSocket bug, which made the handshake 403 even though routes existed.
+    """
+    import asyncio
+    import json
+    import time
+
+    import httpx
+    import websockets
+
+    panel = PanelServer(port=8813)
+    panel.start()
+    try:
+        for _ in range(50):  # wait for HTTP readiness
+            try:
+                if httpx.get("http://127.0.0.1:8813/").status_code == 200:
+                    break
+            except Exception:
+                pass
+            time.sleep(0.1)
+
+        async def check() -> None:
+            async with websockets.connect("ws://127.0.0.1:8813/ws") as ws:
+                first = json.loads(await ws.recv())
+                assert first["type"] == "state"  # handshake succeeded
+                panel.push_segment(Segment("you", "hi", 0.0, 1.0))
+                msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=5))
+                assert msg["type"] == "segment" and msg["text"] == "hi"
+
+        asyncio.run(check())
+    finally:
+        panel.stop()
