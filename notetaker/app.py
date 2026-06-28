@@ -7,10 +7,13 @@ Stop summarizes the meeting and saves a markdown notes file.
 
 from __future__ import annotations
 
+import webbrowser
+
 import rumps
 
 from .config import ConfigError, load_config
 from .preflight import blockers, preflight
+from .server import PanelServer
 from .session import Session
 
 IDLE_TITLE = "〰️"
@@ -20,8 +23,9 @@ RECORDING_TITLE = "🔴"
 class NoteTakerApp(rumps.App):
     def __init__(self) -> None:
         super().__init__("AI Notetaker", title=IDLE_TITLE, quit_button=None)
-        self.menu = ["Start meeting", "Stop meeting", None, "Quit"]
+        self.menu = ["Start meeting", "Stop meeting", "Show panel", None, "Quit"]
         self._session: Session | None = None
+        self._panel: PanelServer | None = None
 
     @rumps.clicked("Start meeting")
     def start_meeting(self, _) -> None:
@@ -43,15 +47,19 @@ class NoteTakerApp(rumps.App):
         for warning in issues:  # only warns remain
             rumps.notification("AI Notetaker", "Heads up", warning.message)
 
+        panel = PanelServer(config.panel_host, config.panel_port)
         try:
-            session = Session(config)
+            session = Session(config, panel=panel)
             session.start()
         except Exception as exc:  # ASRModelError, AudioDeviceError, etc.
             rumps.notification("AI Notetaker", "Could not start", str(exc))
             return
         self._session = session
+        self._panel = panel
         self.title = RECORDING_TITLE
-        rumps.notification("AI Notetaker", "", "Recording. Transcript prints to the console.")
+        rumps.notification(
+            "AI Notetaker", "", f"Recording. Live panel: {panel.url()}"
+        )
 
     @rumps.clicked("Stop meeting")
     def stop_meeting(self, _) -> None:
@@ -59,6 +67,7 @@ class NoteTakerApp(rumps.App):
             rumps.notification("AI Notetaker", "", "No meeting is running.")
             return
         session, self._session = self._session, None
+        self._panel = None
         self.title = IDLE_TITLE
         try:
             path = session.stop()
@@ -69,6 +78,13 @@ class NoteTakerApp(rumps.App):
             rumps.notification("AI Notetaker", "", "Stopped — no speech captured.")
         else:
             rumps.notification("AI Notetaker", "Notes saved", str(path))
+
+    @rumps.clicked("Show panel")
+    def show_panel(self, _) -> None:
+        if self._panel is None:
+            rumps.notification("AI Notetaker", "", "Start a meeting first to open the live panel.")
+            return
+        webbrowser.open(self._panel.url())
 
     @rumps.clicked("Quit")
     def quit_app(self, _) -> None:
