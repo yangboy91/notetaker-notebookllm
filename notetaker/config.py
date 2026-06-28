@@ -54,6 +54,12 @@ class Config:
     panel_host: str = "127.0.0.1"
     panel_port: int = 8765
 
+    # open-notebook knowledge layer (push notes for cross-meeting Q&A).
+    opennotebook_enabled: bool = False
+    opennotebook_url: str = "http://127.0.0.1:5055"
+    opennotebook_password: str = ""
+    opennotebook_notebook: str = "Meetings"
+
 
 def _expand(value: str) -> Path:
     return Path(value).expanduser()
@@ -86,6 +92,7 @@ def load_config(
     summarizer = raw.get("summarizer", {})
     capture = raw.get("capture", {})
     output = raw.get("output", {})
+    opennotebook = raw.get("opennotebook", {})
 
     # Env var wins over the file value.
     api_key = (env.get("DEEPSEEK_API_KEY") or deepseek.get("api_key") or "").strip()
@@ -124,4 +131,10 @@ def load_config(
         save_dir=_expand(output.get("save_dir", "~/meeting-notes")),
         panel_host=output.get("panel_host", "127.0.0.1"),
         panel_port=int(output.get("panel_port", 8765)),
+        opennotebook_enabled=bool(opennotebook.get("enabled", False)),
+        opennotebook_url=opennotebook.get("url", "http://127.0.0.1:5055"),
+        opennotebook_password=(
+            env.get("OPEN_NOTEBOOK_PASSWORD") or opennotebook.get("password", "")
+        ),
+        opennotebook_notebook=opennotebook.get("notebook", "Meetings"),
     )

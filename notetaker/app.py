@@ -23,7 +23,14 @@ RECORDING_TITLE = "🔴"
 class NoteTakerApp(rumps.App):
     def __init__(self) -> None:
         super().__init__("AI Notetaker", title=IDLE_TITLE, quit_button=None)
-        self.menu = ["Start meeting", "Stop meeting", "Show panel", None, "Quit"]
+        self.menu = [
+            "Start meeting",
+            "Stop meeting",
+            "Show panel",
+            "Sync to notebook",
+            None,
+            "Quit",
+        ]
         self._session: Session | None = None
         self._panel: PanelServer | None = None
 
@@ -85,6 +92,27 @@ class NoteTakerApp(rumps.App):
             rumps.notification("AI Notetaker", "", "Start a meeting first to open the live panel.")
             return
         webbrowser.open(self._panel.url())
+
+    @rumps.clicked("Sync to notebook")
+    def sync_notebook(self, _) -> None:
+        try:
+            config = load_config()
+        except ConfigError as exc:
+            rumps.notification("AI Notetaker", "Config error", str(exc))
+            return
+        if not config.opennotebook_enabled:
+            rumps.notification(
+                "AI Notetaker", "", "open-notebook is disabled (enable it in config.toml)."
+            )
+            return
+        from .notebook_sync import sync_unsynced
+
+        try:
+            count = sync_unsynced(config)
+        except Exception as exc:
+            rumps.notification("AI Notetaker", "Sync failed", str(exc))
+            return
+        rumps.notification("AI Notetaker", "Synced", f"Pushed {count} note(s) to open-notebook.")
 
     @rumps.clicked("Quit")
     def quit_app(self, _) -> None:

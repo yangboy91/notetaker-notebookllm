@@ -57,12 +57,14 @@ class Session:
         on_segment: SegmentCallback | None = None,
         summarize_fn: Callable[[str, Config], str] | None = None,
         panel: PanelServer | None = None,
+        sync_fn: Callable[[Config, Path], None] | None = None,
     ) -> None:
         self.config = config
         self.transcript = Transcript()
         self._on_segment = on_segment or _default_on_segment
         self._summarize_fn = summarize_fn
         self._panel = panel
+        self._sync_fn = sync_fn
         self._capture = AudioCapture(config.blackhole_device_match)
         self._debouncer = SummaryDebouncer(
             config.summary_interval_seconds, config.summary_min_segments
@@ -143,4 +145,20 @@ class Session:
             summary = None
         except Exception:
             summary = None
-        return save_notes(self.config.save_dir, text, summary)
+        path = save_notes(self.config.save_dir, text, summary)
+        self._push_to_notebook(path)
+        return path
+
+    def _push_to_notebook(self, path: Path) -> None:
+        """Best-effort push to open-notebook; never blocks saving the local note."""
+        if not self.config.opennotebook_enabled:
+            return
+        try:
+            if self._sync_fn is not None:
+                self._sync_fn(self.config, path)
+            else:
+                from .notebook_sync import push_note_file
+
+                push_note_file(self.config, path)
+        except Exception as exc:  # noqa: BLE001 — push must never break the meeting
+            print(f"open-notebook push failed (note saved locally): {exc}", flush=True)
