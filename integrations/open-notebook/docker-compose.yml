@@ -1,0 +1,44 @@
+# open-notebook knowledge layer for AI Notetaker (U4).
+# Mirrors the official compose (https://github.com/lfnovo/open-notebook), with
+# ports bound to 127.0.0.1 so nothing is exposed off-machine.
+#
+#   cp .env.example .env   # then edit the secrets
+#   docker compose up -d
+#
+#   Web UI:   http://127.0.0.1:8502
+#   REST API: http://127.0.0.1:5055   (Swagger: /docs)
+#
+# If a service fails to start (image/flags drift), grab the latest official
+# docker-compose.yml from the repo above — the notetaker only depends on the
+# REST API at :5055, not on this file's exact shape.
+
+services:
+  surrealdb:
+    image: surrealdb/surrealdb:v2
+    pull_policy: always
+    restart: always
+    command: start --user ${SURREAL_USER:-root} --pass ${SURREAL_PASSWORD:-root} rocksdb:/mydata/mydatabase.db
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./surreal_data:/mydata
+
+  open_notebook:
+    image: lfnovo/open_notebook:v1-latest   # pin a specific version for stability
+    pull_policy: always
+    restart: always
+    ports:
+      - "127.0.0.1:8502:8502"   # Web UI
+      - "127.0.0.1:5055:5055"   # REST API
+    environment:
+      - OPEN_NOTEBOOK_ENCRYPTION_KEY=${OPEN_NOTEBOOK_ENCRYPTION_KEY}
+      - OPEN_NOTEBOOK_PASSWORD=${OPEN_NOTEBOOK_PASSWORD}
+      - SURREAL_URL=ws://surrealdb:8000/rpc
+      - SURREAL_USER=${SURREAL_USER:-root}
+      - SURREAL_PASSWORD=${SURREAL_PASSWORD:-root}
+      - SURREAL_NAMESPACE=open_notebook
+      - SURREAL_DATABASE=open_notebook
+    volumes:
+      - ./notebook_data:/app/data
+    depends_on:
+      - surrealdb

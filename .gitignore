@@ -18,5 +18,10 @@ corrections.toml
 # Saved meeting notes
 meeting-notes/
 
+# open-notebook local secrets + data
+integrations/open-notebook/.env
+integrations/open-notebook/surreal_data/
+integrations/open-notebook/notebook_data/
+
 # macOS
 .DS_Store
