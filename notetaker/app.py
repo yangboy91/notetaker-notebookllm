@@ -10,6 +10,7 @@ from __future__ import annotations
 import rumps
 
 from .config import ConfigError, load_config
+from .preflight import blockers, preflight
 from .session import Session
 
 IDLE_TITLE = "〰️"
@@ -32,6 +33,16 @@ class NoteTakerApp(rumps.App):
         except ConfigError as exc:
             rumps.notification("AI Notetaker", "Config error", str(exc))
             return
+
+        # Preflight: catch silent-failure setups before recording (U1).
+        issues = preflight(config)
+        blocking = blockers(issues)
+        if blocking:
+            rumps.notification("AI Notetaker", "Can't start", blocking[0].message)
+            return
+        for warning in issues:  # only warns remain
+            rumps.notification("AI Notetaker", "Heads up", warning.message)
+
         try:
             session = Session(config)
             session.start()
