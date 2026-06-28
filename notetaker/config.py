@@ -39,6 +39,7 @@ class Config:
     )
     asr_use_int8: bool = True  # int8 models: ~4x smaller, much lower memory
     punctuation: bool = True  # punctuate finalized segments via ct-transformer
+    corrections_file: Path = Path("corrections.toml")  # user term/name fixes
 
     # Summarizer cadence (KTD5 — debounced running summary).
     summary_interval_seconds: int = 40
@@ -115,6 +116,7 @@ def load_config(
         ),
         asr_use_int8=bool(asr.get("use_int8", True)),
         punctuation=bool(asr.get("punctuation", True)),
+        corrections_file=_expand(asr.get("corrections_file", "corrections.toml")),
         summary_interval_seconds=int(summarizer.get("interval_seconds", 40)),
         summary_min_segments=int(summarizer.get("min_segments", 6)),
         language=capture.get("language", "auto"),

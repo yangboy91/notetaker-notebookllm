@@ -1,0 +1,12 @@
+# Copy to `corrections.toml` and add your own.
+# Each block rewrites recurring mis-transcriptions in the finalized transcript
+# (applied longest-source-first). Curate this from real meetings — names,
+# jargon, product/company terms the ASR keeps getting wrong.
+
+[[correction]]
+wrong = "深度求索"
+right = "DeepSeek"
+
+[[correction]]
+wrong = "拍拉former"
+right = "Paraformer"

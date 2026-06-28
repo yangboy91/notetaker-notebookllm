@@ -12,6 +12,9 @@ models/
 # Local config — contains the DeepSeek API key
 config.toml
 
+# User's personal term/name corrections
+corrections.toml
+
 # Saved meeting notes
 meeting-notes/
 

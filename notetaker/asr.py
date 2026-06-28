@@ -73,9 +73,11 @@ class StreamingASR:
             feature_dim=80,
             enable_endpoint_detection=True,
         )
+        from .corrections import load_corrector
         from .punctuation import build_punctuator
 
         self._punctuator = build_punctuator(config)
+        self._corrector = load_corrector(config)
         self._streams: dict[str, Any] = {}
         # Per-track bookkeeping for segment timestamps.
         self._total_samples: dict[str, int] = {}
@@ -106,4 +108,6 @@ class StreamingASR:
             if text.strip():
                 if self._punctuator is not None:
                     text = self._punctuator.add(text)
+                if self._corrector:
+                    text = self._corrector.apply(text)
                 yield Segment(track=track, text=text, start_ts=start_ts, end_ts=end_ts)
