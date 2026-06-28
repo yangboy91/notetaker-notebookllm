@@ -24,8 +24,12 @@ platform's API — no bot joins the call.
 Under construction. The **thin end-to-end loop** works: menu-bar **Start** → background dual-track
 capture → on-device transcription (prints to the console) → **Stop** → one DeepSeek summary → a
 saved markdown notes file. Transcription uses the **int8** model (lower memory) with
-**punctuation** restored. Live web panel, live running summary, and further latency/accuracy tuning
-are the next phase (see `docs/plans/`).
+**punctuation** restored.
+
+Now also: a **preflight check** warns before a meeting if capture won't work; a **live panel**
+(menu → *Show panel*) shows the running transcript + summary in the browser; a user-editable
+**`corrections.toml`** fixes recurring name/term mis-transcriptions; and an optional
+**open-notebook knowledge layer** gives cross-meeting Q&A / search (see below).
 
 ## Requirements
 
@@ -76,6 +80,21 @@ ai-notetaker            # or: python -m notetaker.app
 pip install -e ".[dev]"
 pytest
 ```
+
+## Knowledge layer — open-notebook (optional)
+
+Turn your meetings into a searchable, ask-anything knowledge base (a local NotebookLM):
+
+1. Stand up open-notebook locally — see [`integrations/open-notebook/README.md`](integrations/open-notebook/README.md)
+   (`docker compose up -d`, then configure DeepSeek chat + local `bge-m3` embeddings in its web UI).
+2. In `config.toml`, set `[opennotebook] enabled = true` and the `password` (from
+   `integrations/open-notebook/.env`).
+3. Each meeting now **auto-pushes** to open-notebook on Stop. Backfill old notes with
+   `python scripts/backfill_notebook.py`, or use the menu's **Sync to notebook**.
+4. Open open-notebook's web UI (`127.0.0.1:8502`) to ask cross-meeting questions with citations,
+   search semantically, and generate audio overviews.
+
+The notetaker only talks to open-notebook's REST API — it does not embed its code.
 
 ## Privacy & cost
 

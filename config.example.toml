@@ -33,3 +33,12 @@ blackhole_device_match = "BlackHole"          # substring used to find the loopb
 save_dir = "~/meeting-notes"                  # where final transcript + notes markdown is written
 panel_host = "127.0.0.1"                      # live panel binds localhost only
 panel_port = 8765
+
+[opennotebook]
+# NotebookLM-style knowledge layer. Push each meeting's notes into a local
+# open-notebook instance for cross-meeting Q&A / search. See
+# integrations/open-notebook/README.md to stand it up first.
+enabled = false                               # set true once open-notebook is running
+url = "http://127.0.0.1:5055"
+password = ""                                 # OPEN_NOTEBOOK_PASSWORD (or set env OPEN_NOTEBOOK_PASSWORD)
+notebook = "Meetings"                         # target notebook name
