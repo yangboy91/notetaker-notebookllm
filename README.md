@@ -1,35 +1,67 @@
-# AI Notetaker
+# Notetaker + NotebookLLM
 
-A local-first, bilingual (中文 / English) AI meeting notetaker for macOS. It listens to your
-online meetings in the background — **Google Meet, Zoom, 腾讯会议**, any app — and produces a
-**live transcript** and a **running summary + action items**, then saves polished notes when you
-hang up.
+**A local-first, bilingual (中文 / English) AI meeting notetaker for macOS — with a private,
+self-hosted NotebookLM-style knowledge layer over all your meetings.**
 
-It works across every meeting app because it taps **system audio** rather than integrating any
-platform's API — no bot joins the call.
+It listens to your online meetings in the background — **Google Meet, Zoom, 腾讯会议**, any app —
+produces a **live transcript** and a **running summary + action items**, saves polished notes, and
+then lets you **ask questions across every meeting you've ever had**, with cited answers.
+
+Audio is transcribed **entirely on-device** and never leaves your Mac; only transcript *text* ever
+reaches the cloud. Works across every meeting app because it taps **system audio** — no bot joins
+the call.
+
+## ✨ The headline feature: ask your meetings anything
+
+Each finished meeting is automatically pushed into a local
+**[open-notebook](https://github.com/lfnovo/open-notebook)** instance (a self-hosted NotebookLM)
+and embedded with a **local multilingual model**. Then, from the menu bar's **Ask my meetings**,
+you ask things like *"上个月关于定价我们定了什么?"* and get a synthesized answer **with citations**
+back to the exact meeting — all running on your machine. See
+[Knowledge layer](#knowledge-layer--open-notebook-optional) below.
 
 ## How it works
 
 | Layer | What | Where it runs |
 |-------|------|---------------|
-| **Ears** — speech → text | `sherpa-onnx` streaming Paraformer (bilingual zh-en) | **On-device.** ¥0/min. Audio never leaves your Mac. |
-| **Brain** — text → notes | **DeepSeek** (summary, decisions, action items) | Cloud. **Only the transcript text is sent — never audio.** |
+| **Ears** — speech → text | `sherpa-onnx` streaming Paraformer (bilingual zh-en, int8) | **On-device.** ¥0/min. Audio never leaves your Mac. |
+| **Brain** — text → notes & answers | **DeepSeek** (summary, action items, Q&A) | Cloud. **Only transcript text is sent — never audio.** |
+| **Memory** — search & RAG | **open-notebook** + local `bge-m3` embeddings | **Self-hosted (Docker).** Cross-meeting Q&A with citations. |
 
-> The model question, settled: one local Paraformer model handles Chinese, English, and
-> code-switching with no language toggling; DeepSeek turns the transcript into notes for pennies
-> per meeting. See `docs/plans/` for the full design and rationale.
+One local Paraformer model handles Chinese, English, and code-switching with no language toggling;
+DeepSeek turns transcripts into notes for pennies per meeting; open-notebook makes every meeting
+searchable. See `docs/plans/` for the full design and rationale.
 
-## Status
+## Features
 
-Under construction. The **thin end-to-end loop** works: menu-bar **Start** → background dual-track
-capture → on-device transcription (prints to the console) → **Stop** → one DeepSeek summary → a
+- 🎙️ **Background dual-track capture** (you vs. others) across any meeting app, via system-audio loopback
+- 🌏 **Bilingual on-device transcription** (zh/en + code-switching), int8 for low memory, with punctuation
+- 🪄 **Live panel** — watch the transcript + a running summary update during the call
+- 📝 **Auto summary + notes** saved as markdown on stop (DeepSeek)
+- 🔎 **Ask my meetings** — cross-meeting Q&A and semantic search with citations (open-notebook)
+- 🛟 **Preflight check** — warns before recording if capture won't actually work
+- ✍️ **Editable corrections** — fix recurring name/term mis-transcriptions
+- 🖱️ One-click menu-bar app, open-at-login
+
+The menu-bar items in detail: **Start / Stop** a meeting; **Show panel** (live transcript, during a
+meeting); **Ask my meetings** (Q&A page anytime); **Sync to notebook** (push any unsynced notes);
+**Quit**. Feedback is delivered via macOS notifications — allow them for AI Notetaker in System
+Settings → Notifications.
+
+<details>
+<summary>Implementation status / history</summary>
+
+The **thin end-to-end loop** works: menu-bar **Start** → background dual-track
+capture → on-device transcription → **Stop** → DeepSeek summary → a
 saved markdown notes file. Transcription uses the **int8** model (lower memory) with
 **punctuation** restored.
 
-Now also: a **preflight check** warns before a meeting if capture won't work; a **live panel**
+Also: a **preflight check** warns before a meeting if capture won't work; a **live panel**
 (menu → *Show panel*) shows the running transcript + summary in the browser; a user-editable
 **`corrections.toml`** fixes recurring name/term mis-transcriptions; and an optional
 **open-notebook knowledge layer** gives cross-meeting Q&A / search (see below).
+
+</details>
 
 ## Requirements
 
@@ -38,6 +70,11 @@ Now also: a **preflight check** warns before a meeting if capture won't work; a 
 - [BlackHole 2ch](https://existential.audio/blackhole/) virtual audio driver — used to capture
   meeting audio (see **Audio setup** below)
 - A DeepSeek API key
+- (For the knowledge layer) **Docker** + **[Ollama](https://ollama.com)** — see
+  [Knowledge layer](#knowledge-layer--open-notebook-optional)
+
+> **Note:** this started as a personal tool; the launcher and runbook assume the repo lives at
+> `~/ai-notetaker`. Adjust paths if you clone elsewhere.
 
 ## Audio setup (one-time)
 
