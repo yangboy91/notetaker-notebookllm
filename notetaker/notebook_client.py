@@ -102,3 +102,49 @@ class NotebookClient:
         """Convenience: ensure the notebook, then push the note text."""
         notebook_id = self.ensure_notebook(notebook_name)
         return self.push_text_source(notebook_id, title, content)
+
+    # --- knowledge queries (used by the Ask panel) ---
+
+    def default_chat_model(self) -> str:
+        """Return the configured default chat model id (raises if unset)."""
+        try:
+            data = self._http("GET", self._path("/models/defaults"))
+        except Exception as exc:
+            raise NotebookError(f"could not read model defaults: {exc}") from exc
+        model = (data or {}).get("default_chat_model")
+        if not model:
+            raise NotebookError(
+                "No default chat model is configured in open-notebook."
+            )
+        return model
+
+    def search(self, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
+        """Semantic (vector) search across sources; returns the results list."""
+        try:
+            data = self._http(
+                "POST",
+                self._path("/search"),
+                json={"query": query, "type": "vector", "limit": limit},
+            )
+            return (data or {}).get("results", [])
+        except Exception as exc:
+            raise NotebookError(f"search failed: {exc}") from exc
+
+    def ask(self, question: str) -> dict[str, Any]:
+        """Cross-source RAG question; returns {answer, question}."""
+        model = self.default_chat_model()
+        try:
+            return self._http(
+                "POST",
+                self._path("/search/ask/simple"),
+                json={
+                    "question": question,
+                    "strategy_model": model,
+                    "answer_model": model,
+                    "final_answer_model": model,
+                },
+            )
+        except NotebookError:
+            raise
+        except Exception as exc:
+            raise NotebookError(f"ask failed: {exc}") from exc

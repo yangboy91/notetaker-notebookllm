@@ -53,6 +53,7 @@ class Config:
     save_dir: Path = Path.home() / "meeting-notes"
     panel_host: str = "127.0.0.1"
     panel_port: int = 8765
+    ask_port: int = 8766  # the Ask panel (cross-meeting Q&A)
 
     # open-notebook knowledge layer (push notes for cross-meeting Q&A).
     opennotebook_enabled: bool = False
@@ -131,6 +132,7 @@ def load_config(
         save_dir=_expand(output.get("save_dir", "~/meeting-notes")),
         panel_host=output.get("panel_host", "127.0.0.1"),
         panel_port=int(output.get("panel_port", 8765)),
+        ask_port=int(output.get("ask_port", 8766)),
         opennotebook_enabled=bool(opennotebook.get("enabled", False)),
         opennotebook_url=opennotebook.get("url", "http://127.0.0.1:5055"),
         opennotebook_password=(

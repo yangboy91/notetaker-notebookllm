@@ -87,6 +87,38 @@ def test_failure_wrapped_in_notebook_error() -> None:
         client.ensure_notebook("Meetings")
 
 
+def test_search_returns_results_list() -> None:
+    http = FakeHttp(
+        {("POST", "/api/search"): {"results": [{"id": "source:1", "title": "M", "similarity": 0.7}], "total_count": 1}}
+    )
+    client = NotebookClient("http://x", "pw", http=http)
+    out = client.search("定价", limit=3)
+    assert out[0]["id"] == "source:1"
+    assert http.calls[0]["json"] == {"query": "定价", "type": "vector", "limit": 3}
+
+
+def test_ask_uses_default_chat_model_for_all_three_model_fields() -> None:
+    http = FakeHttp(
+        {
+            ("GET", "/api/models/defaults"): {"default_chat_model": "model:dc"},
+            ("POST", "/api/search/ask/simple"): {"answer": "上调5%", "question": "定价?"},
+        }
+    )
+    client = NotebookClient("http://x", "pw", http=http)
+    out = client.ask("定价?")
+    assert out["answer"] == "上调5%"
+    body = [c for c in http.calls if c["path"] == "/api/search/ask/simple"][0]["json"]
+    assert body["strategy_model"] == body["answer_model"] == body["final_answer_model"] == "model:dc"
+    assert body["question"] == "定价?"
+
+
+def test_ask_errors_when_no_default_model() -> None:
+    http = FakeHttp({("GET", "/api/models/defaults"): {"default_chat_model": None}})
+    client = NotebookClient("http://x", "pw", http=http)
+    with pytest.raises(NotebookError):
+        client.ask("anything")
+
+
 def test_prefix_is_configurable() -> None:
     http = FakeHttp({("GET", "/notebooks"): [{"id": "n", "name": "Meetings"}]})
     client = NotebookClient("http://x", "pw", api_prefix="", http=http)

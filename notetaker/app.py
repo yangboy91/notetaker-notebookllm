@@ -11,6 +11,7 @@ import webbrowser
 
 import rumps
 
+from .ask_server import AskServer
 from .config import ConfigError, load_config
 from .preflight import blockers, preflight
 from .server import PanelServer
@@ -27,12 +28,15 @@ class NoteTakerApp(rumps.App):
             "Start meeting",
             "Stop meeting",
             "Show panel",
+            None,
+            "Ask my meetings",
             "Sync to notebook",
             None,
             "Quit",
         ]
         self._session: Session | None = None
         self._panel: PanelServer | None = None
+        self._ask_server: AskServer | None = None
 
     @rumps.clicked("Start meeting")
     def start_meeting(self, _) -> None:
@@ -93,6 +97,27 @@ class NoteTakerApp(rumps.App):
             return
         webbrowser.open(self._panel.url())
 
+    @rumps.clicked("Ask my meetings")
+    def ask_meetings(self, _) -> None:
+        try:
+            config = load_config()
+        except ConfigError as exc:
+            rumps.notification("AI Notetaker", "Config error", str(exc))
+            return
+        if not config.opennotebook_enabled:
+            rumps.notification(
+                "AI Notetaker", "", "open-notebook is disabled (enable it in config.toml)."
+            )
+            return
+        if self._ask_server is None:
+            self._ask_server = AskServer(config)
+        try:
+            self._ask_server.start()  # idempotent
+        except Exception as exc:
+            rumps.notification("AI Notetaker", "Could not open Ask panel", str(exc))
+            return
+        webbrowser.open(self._ask_server.url())
+
     @rumps.clicked("Sync to notebook")
     def sync_notebook(self, _) -> None:
         try:
@@ -118,6 +143,8 @@ class NoteTakerApp(rumps.App):
     def quit_app(self, _) -> None:
         if self._session is not None:
             self._session.stop()
+        if self._ask_server is not None:
+            self._ask_server.stop()
         rumps.quit_application()
 
 
